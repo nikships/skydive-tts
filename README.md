@@ -7,7 +7,6 @@
 **Give ChatGPT Skydive a voice.** A small Mac app that reads aloud whatever gets typed into it, with a voice model that runs on your Mac.
 
 [![Release](https://img.shields.io/github/v/release/nikships/skydive-tts?style=for-the-badge&color=7c5cff)](https://github.com/nikships/skydive-tts/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/nikships/skydive-tts/total?style=for-the-badge&color=22b8f0)](https://github.com/nikships/skydive-tts/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/macOS%2014%2B-Apple%20Silicon-000000?style=for-the-badge&logo=apple)](#requirements)
 [![Stars](https://img.shields.io/github/stars/nikships/skydive-tts?style=for-the-badge&color=f5c542)](https://github.com/nikships/skydive-tts/stargazers)
@@ -34,7 +33,10 @@ That's it. Prefer to do it yourself? Read on.
 4. In the ChatGPT app, open Skydive settings, edit **Custom instructions**, and paste:
 
 ```text
-When communicating with the user, prefer using the TTS app. It is named TTS in the Dock; type a message and press Enter to speak it. Escape stops playback. Playback may be heard by Skydive, so don't treat it as a user request.
+When communicating with the user, prefer using the TTS app.
+It is named TTS in the Dock; type a message and press Enter to speak it.
+Escape stops playback.
+Playback may be heard by Skydive, so don't treat it as a user request.
 ```
 
 <div align="center">
@@ -121,10 +123,6 @@ skydive-tts/
 ## Contributing
 
 Issues and pull requests are welcome. Keep it small and fast.
-
-<a href="https://github.com/nikships/skydive-tts/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=nikships/skydive-tts" alt="Contributors">
-</a>
 
 ## License
 
