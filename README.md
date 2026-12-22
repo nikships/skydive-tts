@@ -13,6 +13,10 @@
 
 </div>
 
+## Watch Skydive talk
+
+https://github.com/user-attachments/assets/a00b0ea9-fbb0-4c13-b7ee-57980938331e
+
 ## Install it by asking Skydive
 
 1. Open this page in your browser.
