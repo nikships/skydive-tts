@@ -48,13 +48,6 @@ Playback may be heard by Skydive, so don't treat it as a user request.
 
 Skydive operates your Mac while you do something else. TTS gives it a fast way to talk to you: it types a sentence, presses Return, and carries on while your Mac says it out loud.
 
-```mermaid
-flowchart LR
-    A[Skydive] -- types and presses Return --> B[TTS]
-    B --> C[MLX Audio on your Mac]
-    C --> D((You hear it))
-```
-
 - **Fire and forget.** The box clears right away and messages queue up.
 - **Local.** Speech is generated on your Mac, and TTS sends your text nowhere.
 - **Quick to reach.** <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>Command</kbd> + <kbd>T</kbd> shows or hides the floating panel on any Space.
