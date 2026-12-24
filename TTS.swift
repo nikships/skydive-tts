@@ -79,6 +79,7 @@ final class Console: ObservableObject {
     let field = MessageField()
     let speech = Speech()
     let installer = Installer()
+    let updates = Updates()
     @Published var screen = Screen.speak
     @Published var voice = Voice.saved
     @Published var copied = false
@@ -225,13 +226,14 @@ struct Panel: View {
                     console.copied = false
                     console.screen = .skydive
                 }
+                Button("Check for Updates…") { console.updates.check(nil) }
             } label: {
                 Text(console.voice.name).font(.system(size: 12, weight: .medium))
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
             .accessibilityLabel("Voice: \(console.voice.name)")
-            .help("Change voice or show Skydive setup")
+            .help("Change voice, show Skydive setup or check for updates")
             .frame(maxWidth: .infinity, alignment: .leading)
             StatusPill(status: console.status, busy: console.busy)
                 .fixedSize()
@@ -286,6 +288,9 @@ final class App: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         let app = NSMenu()
+        app.addItem(withTitle: "Check for Updates…", action: #selector(Updates.check(_:)), keyEquivalent: "")
+            .target = console.updates
+        app.addItem(.separator())
         app.addItem(withTitle: "Quit TTS", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(withTitle: "TTS", action: nil, keyEquivalent: "").submenu = app
         let edit = NSMenu(title: "Edit")
@@ -321,8 +326,11 @@ final class App: NSObject, NSApplicationDelegate {
         // @Published emits before it stores, and resizing redraws at once, so wait for the new value.
         sizing = console.$screen.removeDuplicates().receive(on: DispatchQueue.main)
             .sink { [weak self] screen in MainActor.assumeIsolated { self?.resize(for: screen) } }
+        // Sparkle's windows open at the normal level, where the floating panel would cover them.
+        console.updates.presenting = { [weak self] in self?.window.level = $0 ? .normal : .floating }
         registerShortcut()
         summon()
+        console.updates.start()
         console.speech.start()
     }
 

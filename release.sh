@@ -1,7 +1,10 @@
 #!/bin/sh
-# Builds, signs, notarizes and zips TTS.app.
-#   SIGN_IDENTITY  Developer ID Application certificate (name or SHA-1)
-#   NOTARY_PROFILE notarytool keychain profile
+# Builds, signs, notarizes and zips TTS.app, then writes the Sparkle appcast.
+# Attach both files in .build/release to a GitHub release tagged v<version>.
+#   SIGN_IDENTITY   Developer ID Application certificate (name or SHA-1)
+#   NOTARY_PROFILE  notarytool keychain profile
+#   SPARKLE_ACCOUNT keychain account of the Sparkle signing key (default: skydive-tts)
+#   RELEASE_NOTES   optional Markdown file to show in the update window
 set -eu
 cd "$(dirname "$0")"
 : "${SIGN_IDENTITY:?set SIGN_IDENTITY to a Developer ID Application certificate}"
@@ -9,11 +12,17 @@ cd "$(dirname "$0")"
 
 sh build.sh
 app=.build/TTS.app
-codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"
+framework=$app/Contents/Frameworks/Sparkle.framework
+# Nested code has to be signed before the bundle that contains it.
+for code in "$framework/Versions/B/Autoupdate" "$framework/Versions/B/Updater.app" "$framework" "$app"; do
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$code"
+done
 
-# A fixed name keeps the releases/latest/download/TTS.zip link stable.
-zip=.build/TTS.zip
-rm -f "$zip"
+# Fixed names keep the releases/latest/download links stable.
+release=.build/release
+zip=$release/TTS.zip
+rm -rf "$release"
+mkdir "$release"
 ditto -c -k --keepParent "$app" "$zip"
 
 # notarytool can exit 0 for a rejected submission, so check the status text.
@@ -24,4 +33,12 @@ echo "$result" | grep -q "status: Accepted"
 xcrun stapler staple "$app"
 rm "$zip"
 ditto -c -k --keepParent "$app" "$zip"
-echo "$zip"
+
+version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+[ -z "${RELEASE_NOTES:-}" ] || cp "$RELEASE_NOTES" "$release/TTS.md"
+.build/Sparkle/bin/generate_appcast --account "${SPARKLE_ACCOUNT:-skydive-tts}" --embed-release-notes \
+    --download-url-prefix "https://github.com/nikships/skydive-tts/releases/download/v$version/" \
+    --link https://github.com/nikships/skydive-tts "$release"
+rm -f "$release/TTS.md"
+grep -q "sparkle:edSignature" "$release/appcast.xml"
+ls "$release"

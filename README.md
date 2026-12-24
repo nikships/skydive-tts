@@ -54,6 +54,7 @@ Skydive operates your Mac while you do something else. TTS gives it a fast way t
 
 - **Fire and forget.** The box clears right away and messages queue up.
 - **Local.** Speech is generated on your Mac, and TTS sends your text nowhere.
+- **Stays current.** TTS checks GitHub once a day, downloads new versions in the background and installs them when you quit. **Check for Updates…** is in the menu at the bottom of the window.
 - **Quick to reach.** <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>Command</kbd> + <kbd>T</kbd> shows or hides the floating panel on any Space.
 
 It works without Skydive too: type or paste anything and press Return. <kbd>Esc</kbd> stops playback and clears the queue.
@@ -86,6 +87,8 @@ Memory was measured on an M5 Pro with 48 GB. TTS recommends Kokoro on Macs with 
 - **Setup failed:** click **Show Log**, or read `~/Library/Logs/TTS-setup.log`. **Retry** picks up where it left off.
 - **You already use `~/mlx-audio/.venv`:** TTS installs into it and may upgrade `mlx-audio`.
 - **Set up from Terminal instead:** `sh /Applications/TTS.app/Contents/Resources/setup.sh voxtral` (or `kokoro`).
+- **Coming from 1.5 or earlier:** those versions can't update themselves. Download [TTS.zip](https://github.com/nikships/skydive-tts/releases/latest/download/TTS.zip) once and replace the app.
+- **Turn off automatic updates:** run `defaults write local.nanand.TTS SUEnableAutomaticChecks -bool NO`, then reopen TTS.
 - **Uninstall:** delete TTS from Applications, then `~/mlx-audio` if nothing else uses it, and the Voxtral or Kokoro folders in `~/.cache/huggingface/hub`.
 
 ## Build from source
@@ -99,7 +102,9 @@ sh build.sh
 open .build/TTS.app
 ```
 
-`release.sh` signs, notarizes and zips the app. It reads `SIGN_IDENTITY` and `NOTARY_PROFILE` from the environment.
+`build.sh` downloads [Sparkle](https://sparkle-project.org), which handles updates, and checks its hash.
+
+`release.sh` signs, notarizes and zips the app, then writes the signed update feed. It reads `SIGN_IDENTITY` and `NOTARY_PROFILE` from the environment and needs the Sparkle signing key in your keychain. Raise both version numbers in `Info.plist` first, then attach `TTS.zip` and `appcast.xml` from `.build/release` to a release tagged `v<version>`. Every release needs both files, because installed copies read the feed from the latest one.
 
 ```
 skydive-tts/
@@ -110,12 +115,13 @@ skydive-tts/
 ├── LICENSE
 ├── Playback.swift   Core Audio playback
 ├── README.md
-├── release.sh       signs, notarizes and zips
+├── release.sh       signs, notarizes, zips and writes the update feed
 ├── setup.sh         installs MLX Audio and a voice model
 ├── Setup.swift      first-launch screens
 ├── Speech.swift     message queue and Python worker
 ├── Theme.swift      colors, glass and the blossom
 ├── TTS.swift        window, panel and global shortcut
+├── Updates.swift    automatic updates
 └── voice.py         MLX Audio worker
 ```
 
@@ -125,7 +131,7 @@ Issues and pull requests are welcome. Keep it small and fast.
 
 ## License
 
-The code is [MIT](LICENSE). The voice models have their own licenses, listed under [Voices](#voices).
+The code is [MIT](LICENSE). The voice models have their own licenses, listed under [Voices](#voices). The app includes [Sparkle](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE).
 
 This is an independent project, not affiliated with or endorsed by OpenAI. ChatGPT and Skydive are trademarks of OpenAI.
 
