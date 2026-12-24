@@ -92,18 +92,6 @@ final class Installer: ObservableObject {
     }
 }
 
-struct PrimaryButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: .semibold))
-            .padding(.horizontal, 17).frame(height: 36)
-            .foregroundStyle(Color(red: 0.10, green: 0.06, blue: 0.21))
-            .background(LinearGradient(colors: [Color(red: 0.78, green: 0.71, blue: 1), Color(red: 0.65, green: 0.78, blue: 1)],
-                                       startPoint: .leading, endPoint: .trailing), in: .rect(cornerRadius: 11))
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
 struct InstallView: View {
     @ObservedObject var console: Console
     @ObservedObject var installer: Installer
@@ -119,17 +107,18 @@ struct InstallView: View {
             ForEach(Voice.allCases, id: \.self) { voice in
                 Button { console.voice = voice } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: console.voice == voice ? "largecircle.fill.circle" : "circle")
-                            .foregroundStyle(console.voice == voice ? .mint : .secondary)
+                        Image(systemName: console.voice == voice ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 18))
+                            .foregroundStyle(console.voice == voice ? Theme.navy : .white.opacity(0.5), .white)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(voice.name + (voice == .recommended ? "  · recommended for this Mac" : ""))
                                 .font(.system(size: 13, weight: .medium))
-                            Text(voice.summary).font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text(voice.summary).font(.system(size: 11)).foregroundStyle(.white.opacity(0.7))
                         }
                         Spacer()
                     }
-                    .padding(9)
-                    .background(.black.opacity(console.voice == voice ? 0.34 : 0.16), in: .rect(cornerRadius: 11))
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .glass(RoundedRectangle(cornerRadius: 20, style: .continuous), selected: console.voice == voice)
                     .contentShape(Rectangle())
                 }
                 .disabled(installer.running)
@@ -145,10 +134,10 @@ struct InstallView: View {
                     if installer.running || installer.failed {
                         Text(installer.failed ? "Setup failed at: \(installer.step)" : installer.step)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(installer.failed ? .red : .white)
+                            .foregroundStyle(installer.failed ? Theme.error : .white)
                         Text(installer.detail)
                             .font(.system(size: 10, design: .monospaced))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.7))
                             .lineLimit(1).truncationMode(.middle)
                     }
                 }
@@ -189,9 +178,9 @@ struct SkydiveView: View {
                 .font(.system(size: 12))
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(11)
+                .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.black.opacity(0.32), in: .rect(cornerRadius: 11))
+                .glass(RoundedRectangle(cornerRadius: 20, style: .continuous))
             Spacer(minLength: 0)
             HStack(spacing: 14) {
                 Button(console.copied ? "Copied" : "Copy Instruction") {

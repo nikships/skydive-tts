@@ -6,7 +6,7 @@
 
 **Give ChatGPT Skydive a voice.** A small Mac app that reads aloud whatever gets typed into it, with a voice model that runs on your Mac.
 
-[![Release](https://img.shields.io/github/v/release/nikships/skydive-tts?style=for-the-badge&color=7c5cff)](https://github.com/nikships/skydive-tts/releases/latest)
+[![Release](https://img.shields.io/github/v/release/nikships/skydive-tts?style=for-the-badge&color=1c83ea)](https://github.com/nikships/skydive-tts/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/macOS%2014%2B-Apple%20Silicon-000000?style=for-the-badge&logo=apple)](#requirements)
 [![Stars](https://img.shields.io/github/stars/nikships/skydive-tts?style=for-the-badge&color=f5c542)](https://github.com/nikships/skydive-tts/stargazers)
@@ -58,6 +58,8 @@ Skydive operates your Mac while you do something else. TTS gives it a fast way t
 
 It works without Skydive too: type or paste anything and press Return. <kbd>Esc</kbd> stops playback and clears the queue.
 
+The look follows Skydive: a glass composer with a blue focus ring, and a blossom that lights up while your Mac is speaking.
+
 <div align="center">
 <img src="assets/app.png" alt="The TTS window speaking a message" width="70%">
 </div>
@@ -103,8 +105,7 @@ open .build/TTS.app
 skydive-tts/
 ├── assets/          images for this page
 ├── build.sh         builds .build/TTS.app
-├── Icon.png         app icon artwork
-├── Icon.swift       renders the icon set
+├── Icon.swift       draws the icon set
 ├── Info.plist       app metadata
 ├── LICENSE
 ├── Playback.swift   Core Audio playback
@@ -113,6 +114,7 @@ skydive-tts/
 ├── setup.sh         installs MLX Audio and a voice model
 ├── Setup.swift      first-launch screens
 ├── Speech.swift     message queue and Python worker
+├── Theme.swift      colors, glass and the blossom
 ├── TTS.swift        window, panel and global shortcut
 └── voice.py         MLX Audio worker
 ```

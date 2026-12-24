@@ -26,7 +26,7 @@ final class MessageField: NSTextView {
         if string.isEmpty {
             ("Type or paste a message…" as NSString).draw(
                 at: NSPoint(x: textContainerInset.width, y: textContainerInset.height),
-                withAttributes: [.font: font!, .foregroundColor: NSColor.white.withAlphaComponent(0.48)]
+                withAttributes: [.font: font!, .foregroundColor: NSColor.white.withAlphaComponent(0.62)]
             )
         }
     }
@@ -47,8 +47,8 @@ struct Editor: NSViewRepresentable {
         field.drawsBackground = false
         field.font = .systemFont(ofSize: 19)
         field.textColor = .white
-        field.insertionPointColor = .init(red: 0.76, green: 0.69, blue: 1, alpha: 1)
-        field.textContainerInset = NSSize(width: 16, height: 15)
+        field.insertionPointColor = NSColor(Theme.sky)
+        field.textContainerInset = NSSize(width: 20, height: 17)
         field.textContainer?.lineFragmentPadding = 0
         field.autoresizingMask = [.width]
         field.isVerticallyResizable = true
@@ -67,9 +67,9 @@ enum Screen {
 
     var height: CGFloat {
         switch self {
-        case .speak: 246
-        case .install: 340
-        case .skydive: 310
+        case .speak: 256
+        case .install: 344
+        case .skydive: 316
         }
     }
 }
@@ -85,6 +85,7 @@ final class Console: ObservableObject {
     @Published var working: Voice?
     @Published var status = "Loading \(Voice.saved.shortName)"
     @Published var busy = false
+    @Published var focused = false
     @Published var shortcutAvailable = false
 
     init() {
@@ -149,111 +150,109 @@ final class Console: ObservableObject {
     }
 }
 
+struct Backdrop: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
 struct Panel: View {
     @ObservedObject var console: Console
-    let lilac = Color(red: 0.78, green: 0.71, blue: 1)
-    var indicator: Color {
-        if console.status.hasPrefix("Error") { return .red }
-        if console.status == "Ready" || console.status.hasPrefix("Playing") { return .mint }
-        return lilac
-    }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             ZStack {
-                Text("TTS").font(.system(size: 14, weight: .semibold, design: .rounded))
-                HStack(spacing: 7) {
-                    Spacer()
-                    Circle().fill(indicator).frame(width: 7, height: 7)
-                        .shadow(color: indicator.opacity(0.65), radius: 5)
-                        .accessibilityHidden(true)
-                    Text(console.status).font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.82))
-                        .accessibilityIdentifier("status")
+                LiveBlossom(size: 54, speaking: console.status.hasPrefix("Playing"))
+                    .offset(y: console.screen == .speak ? 11 : 2)
+                if console.screen != .speak {
+                    StatusPill(status: console.status, busy: console.installer.running)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
-            .frame(height: 22)
+            .frame(height: 44)
+            .zIndex(1)
             switch console.screen {
             case .speak: speak
             case .install: InstallView(console: console, installer: console.installer)
             case .skydive: SkydiveView(console: console)
             }
         }
-        .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 16)
-        .background(LinearGradient(colors: [Color(red: 0.17, green: 0.14, blue: 0.25),
-                                            Color(red: 0.08, green: 0.09, blue: 0.14)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 14)
+        .background(Theme.night.opacity(0.86))
+        .background(Backdrop())
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
     }
 
     @ViewBuilder private var speak: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        HStack(alignment: .bottom, spacing: 8) {
             Editor(field: console.field)
-                .background(.black.opacity(0.32), in: .rect(cornerRadius: 15))
-                .clipShape(.rect(cornerRadius: 15))
-                .overlay(RoundedRectangle(cornerRadius: 15).stroke(lilac.opacity(0.5), lineWidth: 1))
-                .shadow(color: .purple.opacity(0.09), radius: 10)
-            HStack(spacing: 14) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 22, weight: .medium))
-                    .symbolEffect(.variableColor.iterative, isActive: console.status.hasPrefix("Playing"))
-                    .foregroundStyle(LinearGradient(colors: [lilac, .cyan], startPoint: .leading, endPoint: .trailing))
-                    .accessibilityHidden(true)
-                Menu {
-                    ForEach(Voice.allCases, id: \.self) { voice in
-                        Button(voice.name + (voice == console.voice ? "  ✓" : "")) { console.use(voice) }
-                    }
-                    Divider()
-                    Button("Skydive Setup…") {
-                        console.copied = false
-                        console.screen = .skydive
-                    }
-                } label: {
-                    Text(console.voice.name).font(.system(size: 14, weight: .medium))
+            HStack(spacing: 8) {
+                Button(action: console.submit) {
+                    Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold))
                 }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .padding(.leading, -6)
-                .accessibilityLabel("Voice: \(console.voice.name)")
-                .help("Change voice or show Skydive setup")
-                Text(console.shortcutAvailable ? "⌃⌥⌘T" : "Shortcut unavailable")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .help("Show or hide TTS with Control-Option-Command-T")
-                    .accessibilityLabel(console.shortcutAvailable ? "Show or hide: Control Option Command T" : "Shortcut unavailable")
-                Spacer()
+                .buttonStyle(RoundButton(prominent: !console.busy))
+                .accessibilityLabel("Speak")
+                .help("Speak (Return)")
                 if console.busy {
                     Button(action: console.stop) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "stop.fill").font(.system(size: 10))
-                            Text("Stop")
-                            Text("esc").font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                        }.padding(6).contentShape(Rectangle())
+                        RoundedRectangle(cornerRadius: 3.5, style: .continuous).frame(width: 13, height: 13)
                     }
+                    .buttonStyle(RoundButton())
                     .accessibilityLabel("Stop")
                     .help("Stop speech and clear the queue (Esc)")
                 }
-                Button(action: console.submit) {
-                    HStack(spacing: 10) {
-                        Text("Speak")
-                        Image(systemName: "return").font(.system(size: 12, weight: .bold))
-                    }
-                    .font(.system(size: 14, weight: .semibold))
-                    .padding(.horizontal, 17).frame(height: 36)
-                    .foregroundStyle(Color(red: 0.10, green: 0.06, blue: 0.21))
-                    .background(LinearGradient(colors: [lilac, Color(red: 0.65, green: 0.78, blue: 1)],
-                                               startPoint: .leading, endPoint: .trailing), in: .rect(cornerRadius: 11))
-                }
-                .accessibilityLabel("Speak")
-                .help("Speak (Return)")
             }
-            .buttonStyle(.plain)
+            // Room for both buttons, so the message does not rewrap when Stop appears.
+            .frame(width: 80, alignment: .trailing)
+            .padding([.trailing, .bottom], 10)
+        }
+        .clipShape(shape)
+        .glass(shape, selected: console.focused)
+        HStack(spacing: 10) {
+            Menu {
+                ForEach(Voice.allCases, id: \.self) { voice in
+                    Button(voice.name + (voice == console.voice ? "  ✓" : "")) { console.use(voice) }
+                }
+                Divider()
+                Button("Skydive Setup…") {
+                    console.copied = false
+                    console.screen = .skydive
+                }
+            } label: {
+                Text(console.voice.name).font(.system(size: 12, weight: .medium))
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .accessibilityLabel("Voice: \(console.voice.name)")
+            .help("Change voice or show Skydive setup")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            StatusPill(status: console.status, busy: console.busy)
+                .fixedSize()
+            Text(console.shortcutAvailable ? "⌃⌥⌘T" : "Shortcut unavailable")
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.65))
+                .lineLimit(1)
+                .help("Show or hide TTS with Control-Option-Command-T")
+                .accessibilityLabel(console.shortcutAvailable ? "Show or hide: Control Option Command T" : "Shortcut unavailable")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 6)
     }
 }
 
 final class SpeechPanel: NSPanel {
+    var focusChanged: (Bool) -> Void = { _ in }
+
     override var canBecomeKey: Bool { true }
+    override func becomeKey() { super.becomeKey(); focusChanged(true) }
+    override func resignKey() { super.resignKey(); focusChanged(false) }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         // When another app owns the menu bar, handle the panel's own shortcuts here.
@@ -299,9 +298,10 @@ final class App: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
         NSApp.mainMenu = menu
 
-        window = SpeechPanel(contentRect: NSRect(x: 0, y: 0, width: 550, height: 246),
+        window = SpeechPanel(contentRect: NSRect(x: 0, y: 0, width: 550, height: 256),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView, .nonactivatingPanel],
                              backing: .buffered, defer: false)
+        window.focusChanged = { [weak self] in self?.console.focused = $0 }
         window.isFloatingPanel = true
         window.level = .floating
         window.hidesOnDeactivate = false
@@ -309,9 +309,11 @@ final class App: NSObject, NSApplicationDelegate {
         window.title = "TTS"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
         window.appearance = NSAppearance(named: .darkAqua)
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 430, height: 205)
+        window.minSize = NSSize(width: 430, height: 216)
         let content = NSHostingView(rootView: Panel(console: console))
         // Each screen sets the window height, so the content must not resize the window itself.
         content.sizingOptions = []
@@ -329,7 +331,7 @@ final class App: NSObject, NSApplicationDelegate {
         frame.origin.y += frame.height - screen.height
         frame.size.height = screen.height
         if screen != .speak { frame.size.width = max(frame.width, 550) }
-        window.minSize = screen == .speak ? NSSize(width: 430, height: 205) : NSSize(width: 550, height: screen.height)
+        window.minSize = screen == .speak ? NSSize(width: 430, height: 216) : NSSize(width: 550, height: screen.height)
         window.setFrame(frame, display: true)
     }
 

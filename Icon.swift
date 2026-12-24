@@ -1,24 +1,33 @@
 import AppKit
+import SwiftUI
 
-let artwork = NSImage(contentsOfFile: "Icon.png")!
-let folder = URL(fileURLWithPath: ".build/TTS.iconset")
-try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-for size in [16, 32, 128, 256, 512] {
-    for scale in [1, 2] {
-        let side = size * scale
-        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side,
-                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
-                                      isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        let factor = CGFloat(side) / 1024
-        NSGraphicsContext.current!.cgContext.scaleBy(x: factor, y: factor)
-        let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824),
-                                xRadius: 184, yRadius: 184)
-        tile.addClip()
-        NSGraphicsContext.current?.imageInterpolation = .high
-        artwork.draw(in: tile.bounds)
-        NSGraphicsContext.current = nil
-        let name = "icon_\(size)x\(size)" + (scale == 2 ? "@2x" : "") + ".png"
-        try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent(name))
+struct Tile: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 186, style: .continuous)
+        ZStack {
+            shape.fill(Theme.night)
+            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.06), .white.opacity(0.22)],
+                                              startPoint: .top, endPoint: .bottom), lineWidth: 3)
+            Blossom(size: 660)
+        }
+        .frame(width: 824, height: 824)
+        .frame(width: 1024, height: 1024)
+    }
+}
+
+@main
+struct Icon {
+    @MainActor static func main() throws {
+        let folder = URL(filePath: ".build/TTS.iconset")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for size in [16, 32, 128, 256, 512] {
+            for scale in [1, 2] {
+                let renderer = ImageRenderer(content: Tile())
+                renderer.scale = CGFloat(size * scale) / 1024
+                let bitmap = NSBitmapImageRep(cgImage: renderer.cgImage!)
+                let name = "icon_\(size)x\(size)" + (scale == 2 ? "@2x" : "") + ".png"
+                try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appending(path: name))
+            }
+        }
     }
 }
