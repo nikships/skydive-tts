@@ -23,7 +23,10 @@ release=.build/release
 zip=$release/TTS.zip
 rm -rf "$release"
 mkdir "$release"
-ditto -c -k --keepParent "$app" "$zip"
+# Without --norsrc --noextattr ditto stores extended attributes as AppleDouble
+# ._ files. Other unzip tools extract those into Sparkle.framework, which
+# breaks the code signature.
+ditto -c -k --norsrc --noextattr --keepParent "$app" "$zip"
 
 # notarytool can exit 0 for a rejected submission, so check the status text.
 result=$(xcrun notarytool submit "$zip" --keychain-profile "$NOTARY_PROFILE" --wait)
@@ -32,7 +35,21 @@ echo "$result" | grep -q "status: Accepted"
 
 xcrun stapler staple "$app"
 rm "$zip"
-ditto -c -k --keepParent "$app" "$zip"
+ditto -c -k --norsrc --noextattr --keepParent "$app" "$zip"
+
+# Check the zip the way other unzip tools extract it.
+if unzip -l "$zip" | grep -qE '(^|/)(\._|__MACOSX)'; then
+    echo "error: $zip contains AppleDouble entries" >&2
+    exit 1
+fi
+check=$(mktemp -d)
+trap 'rm -rf "$check"' EXIT
+unzip -q "$zip" -d "$check"
+codesign --verify --deep --strict "$check/TTS.app"
+spctl -a -vv -t exec "$check/TTS.app"
+xcrun stapler validate "$check/TTS.app"
+rm -rf "$check"
+trap - EXIT
 
 version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
 [ -z "${RELEASE_NOTES:-}" ] || cp "$RELEASE_NOTES" "$release/TTS.md"

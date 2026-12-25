@@ -92,7 +92,12 @@ struct LiveBlossom: View {
     let size: CGFloat
     let speaking: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var began = Date.now
+    // SwiftUI's @State macro needs the Xcode toolchain; this is its expansion.
+    private var _began = State(initialValue: Date.now)
+    private var began: Date {
+        get { _began.wrappedValue }
+        nonmutating set { _began.wrappedValue = newValue }
+    }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !speaking || reduceMotion)) { context in

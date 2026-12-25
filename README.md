@@ -87,7 +87,7 @@ Memory was measured on an M5 Pro with 48 GB. TTS recommends Kokoro on Macs with 
 - **Setup failed:** click **Show Log**, or read `~/Library/Logs/TTS-setup.log`. **Retry** picks up where it left off.
 - **You already use `~/mlx-audio/.venv`:** TTS installs into it and may upgrade `mlx-audio`.
 - **Set up from Terminal instead:** `sh /Applications/TTS.app/Contents/Resources/setup.sh voxtral` (or `kokoro`).
-- **Coming from 1.5 or earlier:** those versions can't update themselves. Download [TTS.zip](https://github.com/nikships/skydive-tts/releases/latest/download/TTS.zip) once and replace the app.
+- **Coming from 1.6 or earlier:** those versions can't install 1.7 automatically. Download [TTS.zip](https://github.com/nikships/skydive-tts/releases/latest/download/TTS.zip) once and replace the app.
 - **Turn off automatic updates:** run `defaults write local.nanand.TTS SUEnableAutomaticChecks -bool NO`, then reopen TTS.
 - **Uninstall:** delete TTS from Applications, then `~/mlx-audio` if nothing else uses it, and the Voxtral or Kokoro folders in `~/.cache/huggingface/hub`.
 

@@ -8,13 +8,13 @@
     <key>CFBundleIconFile</key><string>TTS.icns</string>
     <key>CFBundleIdentifier</key><string>local.nanand.TTS</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.6</string>
-    <key>CFBundleVersion</key><string>8</string>
+    <key>CFBundleShortVersionString</key><string>1.7</string>
+    <key>CFBundleVersion</key><string>9</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>SUAutomaticallyUpdate</key><true/>
     <key>SUEnableAutomaticChecks</key><true/>
     <key>SUFeedURL</key><string>https://github.com/nikships/skydive-tts/releases/latest/download/appcast.xml</string>
-    <key>SUPublicEDKey</key><string>2HPwEwhR7kxhKuHxJJkiqy+3oAsrTjETL92ogj4kW/Q=</string>
+    <key>SUPublicEDKey</key><string>sN5i0lwAywOIEQnvqIdFGa7GzBSTZxxO/qfPRj4VU/Y=</string>
 </dict>
 </plist>
