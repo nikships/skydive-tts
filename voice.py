@@ -35,16 +35,12 @@ def read_commands(jobs):
     jobs.put(None)
 
 
-def paragraphs(text):
-    for line in text.splitlines():
-        yield from wrap(line, width=400, break_on_hyphens=False)
-
-
 def sentences(text):
-    # Kokoro's peak memory grows with the length of each piece it synthesizes.
+    # Each piece anchors the read-along and bounds Kokoro's peak memory.
     for line in text.splitlines():
         for sentence in re.split(r"(?<=[.!?;:])\s+", line):
-            yield from wrap(sentence, width=150, break_on_hyphens=False)
+            yield from wrap(sentence, width=150, break_on_hyphens=False,
+                            expand_tabs=False, replace_whitespace=False)
 
 
 def boost(samples):
@@ -61,7 +57,7 @@ def voxtral():
             max_tokens=900, verbose=False,
         )
 
-    return generate, paragraphs, boost
+    return generate, boost
 
 
 def kokoro():
@@ -71,15 +67,22 @@ def kokoro():
     def generate(text):
         return model.generate(text=text, voice="af_heart", lang_code="a", verbose=False)
 
-    return generate, sentences, lambda samples: samples
+    return generate, lambda samples: samples
 
 
 def stream(engine, text, cancelled):
-    generate, split, level = engine
+    generate, level = engine
     emitted = False
-    for part in split(text):
+    cursor = offset = 0
+    for part in sentences(text):
         if cancelled.is_set():
             return
+        # Core Text indexes UTF-16, including whitespace skipped by the splitter.
+        start = text.index(part, cursor)
+        offset += len(text[cursor:start].encode("utf-16-le")) // 2
+        end = offset + len(part.encode("utf-16-le")) // 2
+        report(f"span:{offset}:{end}")
+        cursor, offset = start + len(part), end
         for chunk in generate(part):
             samples = np.asarray(chunk.audio, dtype=np.float32).reshape(-1)
             audio = level(samples)
@@ -89,6 +92,7 @@ def stream(engine, text, cancelled):
                     return
                 report("pcm:" + base64.b64encode(audio[start:start + 15360]).decode("ascii"))
                 emitted = True
+        report("end")
     if not emitted:
         raise RuntimeError("No speech generated")
 

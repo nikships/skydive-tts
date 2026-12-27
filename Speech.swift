@@ -15,6 +15,8 @@ final class Speech {
     private var loaded = false
     private var playing = false
     private let audio = Playback()
+    private(set) var message: String?
+    var position: Double { playing && !stopping ? audio.position : 0 }
 
     func start() {
         let worker = Process()
@@ -54,12 +56,14 @@ final class Speech {
     func submit(_ text: String) -> Bool {
         if process == nil { start() }
         guard process != nil else { return false }
+        if (!active || stopping) && pending.isEmpty { message = text }
         pending.append(text)
         advance()
         return true
     }
 
     func stop() {
+        message = nil
         pending.removeAll()
         if active && !stopping {
             stopping = true
@@ -70,6 +74,7 @@ final class Speech {
     }
 
     func shutdown() {
+        message = nil
         audio.stop()
         if let process, process.isRunning { process.terminate() }
         process = nil
@@ -93,6 +98,13 @@ final class Speech {
     }
 
     private func receive(_ event: String, from worker: Process) async throws {
+        if event.hasPrefix("span:") {
+            let parts = event.split(separator: ":")
+            if !stopping, parts.count == 3, let start = Int(parts[1]), let end = Int(parts[2]), end > start {
+                audio.beginSpan(from: start, to: end)
+            }
+            return
+        }
         if event.hasPrefix("pcm:") {
             // Backpressure on the worker pipe bounds audio queued for long pastes.
             while audio.queued >= 6 {
@@ -107,18 +119,23 @@ final class Speech {
             return
         }
         switch event {
+        case "end":
+            if !stopping { audio.endSpan() }
+            return
         case "ready":
             loaded = true
             ready()
         case "done", "error":
             while event == "done" && audio.queued > 0 {
                 try await Task.sleep(for: .milliseconds(20))
+                guard process === worker else { return }
             }
             audio.stop()
             active = false
             stopping = false
             playing = false
             if event == "error" {
+                message = nil
                 pending.removeAll()
                 update("Error: speech failed", false)
                 return
@@ -131,7 +148,8 @@ final class Speech {
     private func advance() {
         if loaded && !active && !pending.isEmpty {
             active = true
-            send(pending.removeFirst())
+            message = pending.removeFirst()
+            send(message)
         }
         refresh()
     }

@@ -21,7 +21,7 @@ app=.build/TTS.app/Contents
 mkdir -p "$app/MacOS" "$app/Resources"
 swiftc -O -swift-version 6 -target arm64-apple-macos14.0 -F "$sparkle" -framework Sparkle \
     -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-    TTS.swift Theme.swift Setup.swift Speech.swift Playback.swift Updates.swift -o "$app/MacOS/TTS"
+    TTS.swift Theme.swift Setup.swift Speech.swift Playback.swift ReadAlong.swift Updates.swift -o "$app/MacOS/TTS"
 rm -rf "$app/Frameworks"
 mkdir "$app/Frameworks"
 ditto "$sparkle/Sparkle.framework" "$app/Frameworks/Sparkle.framework"

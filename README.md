@@ -52,7 +52,8 @@ Playback may be heard by Skydive, so don't treat it as a user request.
 
 Skydive operates your Mac while you do something else. TTS gives it a fast way to talk to you: it types a sentence, presses Return, and carries on while your Mac says it out loud.
 
-- **Fire and forget.** The box clears right away and messages queue up.
+- **Read along.** The whole message appears in gray and turns white as your Mac speaks. Resize the window and TTS adjusts the font size and line breaks to fit.
+- **Queue messages.** Start typing while TTS speaks. The current message stays visible above your draft. Press Return to queue it.
 - **Local.** Speech is generated on your Mac, and TTS sends your text nowhere.
 - **Stays current.** TTS checks GitHub once a day, downloads new versions in the background and installs them when you quit. **Check for Updates…** is in the menu at the bottom of the window.
 - **Quick to reach.** <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>Command</kbd> + <kbd>T</kbd> shows or hides the floating panel on any Space.
@@ -114,6 +115,7 @@ skydive-tts/
 ├── Info.plist       app metadata
 ├── LICENSE
 ├── Playback.swift   Core Audio playback
+├── ReadAlong.swift  text fitting and playback highlighting
 ├── README.md
 ├── release.sh       signs, notarizes, zips and writes the update feed
 ├── setup.sh         installs MLX Audio and a voice model
